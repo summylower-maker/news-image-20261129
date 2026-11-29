@@ -1,42 +1,34 @@
 #!/usr/bin/env python3
-"""Entry program for make.fun bounty news-image-20261129.
+"""Entrypoint for the news-image bounty (news-image-20261129).
 
-Writes one image to /output/entry.png.
-
-Deterministic by design: no network, no randomness, no timestamps,
-no generated content. It copies the bundled entry.png byte-for-byte,
-so running it twice produces identical output.
+Copies the bundled entry.png byte-for-byte to /output/entry.png.
+Falls back to a local output/ directory beside this file when
+/output is not writable. Deterministic: no network, no randomness,
+no timestamps.
 """
+
 import shutil
 import sys
 from pathlib import Path
 
-SOURCE = Path(__file__).resolve().parent / "entry.png"
+HERE = Path(__file__).resolve().parent
+SOURCE = HERE / "entry.png"
 
 
-def main() -> int:
+def main():
     if not SOURCE.is_file():
-        print(f"missing source image: {SOURCE}", file=sys.stderr)
+        print("entry.png is missing next to main.py", file=sys.stderr)
         return 1
-
-    destinations = [
-        Path("/output") / "entry.png",
-        Path(__file__).resolve().parent / "output" / "entry.png",
-    ]
-
-    last_error = None
-    for dest in destinations:
-        try:
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(SOURCE, dest)
-            print(f"wrote {dest}")
-            return 0
-        except OSError as exc:
-            last_error = exc
-            continue
-
-    print(f"could not write output: {last_error}", file=sys.stderr)
-    return 1
+    target = Path("/output") / "entry.png"
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(SOURCE, target)
+    except OSError:
+        target = HERE / "output" / "entry.png"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(SOURCE, target)
+    print(f"wrote {target} ({target.stat().st_size} bytes)")
+    return 0
 
 
 if __name__ == "__main__":
